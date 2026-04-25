@@ -1,9 +1,8 @@
 import pandas as pd
-from datetime import datetime
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.db import SessionLocal
-from app.models import WeatherRecord, WindDirection
+from app.models import WeatherRecord, Wind, WindDirection
 
 
 CSV_FILE_PATH = "data/GlobalWeatherRepository.csv"
@@ -33,6 +32,14 @@ def parse_wind_direction(value: str):
         return None
 
 
+def should_go_outside(wind_kph: float, gust_kph: float | None) -> bool:
+    if wind_kph > 20:
+        return False
+    if gust_kph is not None and gust_kph > 30:
+        return False
+    return True
+
+
 def import_weather_data():
     session = SessionLocal()
 
@@ -40,24 +47,37 @@ def import_weather_data():
         df = pd.read_csv(CSV_FILE_PATH)
 
         for _, row in df.iterrows():
+            last_updated = parse_datetime(row["last_updated"])
+            sunrise = parse_time(row["sunrise"])
+            wind_direction = parse_wind_direction(row["wind_direction"])
+
+            if last_updated is None or sunrise is None or wind_direction is None:
+                continue
+
+            wind_kph = float(row["wind_kph"]) if not pd.isna(row["wind_kph"]) else 0.0
+            gust_kph = float(row["gust_kph"]) if not pd.isna(row["gust_kph"]) else None
+            wind_degree = int(row["wind_degree"]) if not pd.isna(row["wind_degree"]) else 0
+
             weather_record = WeatherRecord(
                 country=str(row["country"]).strip(),
                 city=str(row["location_name"]).strip(),
-                last_updated=parse_datetime(row["last_updated"]),
-                sunrise=parse_time(row["sunrise"]),
-                wind_degree=int(row["wind_degree"]) if not pd.isna(row["wind_degree"]) else 0,
-                wind_kph=float(row["wind_kph"]) if not pd.isna(row["wind_kph"]) else 0.0,
-                wind_direction=parse_wind_direction(row["wind_direction"]),
-                gust_kph=float(row["gust_kph"]) if not pd.isna(row["gust_kph"]) else None,
+                last_updated=last_updated,
+                sunrise=sunrise,
             )
 
-            if weather_record.wind_direction is None:
-                continue
-
-            if weather_record.last_updated is None or weather_record.sunrise is None:
-                continue
-
             session.add(weather_record)
+            session.flush()
+
+            wind = Wind(
+                weather_record_id=weather_record.id,
+                wind_degree=wind_degree,
+                wind_kph=wind_kph,
+                wind_direction=wind_direction,
+                gust_kph=gust_kph,
+                is_worth_going_outside=should_go_outside(wind_kph, gust_kph),
+            )
+
+            session.add(wind)
 
         session.commit()
         print("CSV data imported successfully.")

@@ -5,8 +5,8 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 load_dotenv()
 
-DATABASE_URL = os.getenv("DATABASE_URL")
-
+# DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = os.getenv("DATABASE_URL_NEW")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL is not set in .env file")
 
