@@ -41,7 +41,7 @@ class WeatherRecord(Base):
     wind_kph: Mapped[float] = mapped_column(Float, nullable=False)
     wind_direction: Mapped[WindDirection] = mapped_column(
         Enum(WindDirection, name="wind_direction_enum"),
-        nullable=False
+        nullable=True
     )
     gust_kph: Mapped[float | None] = mapped_column(Float, nullable=True)
 
