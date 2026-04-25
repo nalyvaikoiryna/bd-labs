@@ -35,11 +35,10 @@ class WeatherRecord(Base):
     last_updated: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     sunrise: Mapped[time] = mapped_column(Time, nullable=False)
 
-    wind: Mapped["Wind"] = relationship(
+    wind: Mapped["Wind | None"] = relationship(
         "Wind",
         back_populates="weather_record",
-        uselist=False,
-        cascade="all, delete-orphan"
+        uselist=False
     )
 
 
@@ -60,8 +59,7 @@ class Wind(Base):
         nullable=False
     )
     gust_kph: Mapped[float | None] = mapped_column(Float, nullable=True)
-
-    is_worth_going_outside: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    is_worth_going_outside: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
     weather_record: Mapped["WeatherRecord"] = relationship(
         "WeatherRecord",
